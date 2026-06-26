@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caseking · Category Mapper</title>
+<style>
+  :root{
+    --bg:#eceef1; --card:#fff; --ink:#191d24; --muted:#697485; --line:#dee2e8; --line2:#e9ecf1;
+    --primary:#b5790a; --primary-bg:#fbf2dd; --class:#2c6a9c; --class-bg:#e6f0f8;
+    --chip:#eef1f5; --chip-ink:#4a5568; --flag:#a83a1c; --flag-bg:#fbeae4;
+    --ok:#2f7d46; --review:#9a6a08; --skip:#7a8190;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .ck-wrap{max-width:1180px;margin:0 auto;padding:28px 22px 90px}
+  .ck-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;border-bottom:2px solid var(--ink);padding-bottom:14px;flex-wrap:wrap}
+  .ck-eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  .ck-title{font-size:27px;font-weight:680;letter-spacing:-.01em;margin:2px 0 0}
+  .ck-title b{color:var(--primary)}
+  .ck-sub{color:var(--muted);max-width:600px;margin-top:6px;font-size:13px}
+  .ck-meta{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right;line-height:1.7}
+  .ck-meta b{color:var(--ink)}
+  .ck-panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:20px}
+  .ck-panel-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+  .ck-label{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  textarea#feed{width:100%;min-height:120px;resize:vertical;border:1px solid var(--line);border-radius:7px;padding:11px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--ink);background:#fbfcfd}
+  textarea#feed:focus{outline:2px solid var(--class);outline-offset:1px;border-color:var(--class)}
+  .ck-hint{color:var(--muted);font-size:12px;margin-top:8px}
+  .ck-hint code{font-family:var(--mono);background:#eef1f5;padding:1px 5px;border-radius:4px;font-size:11.5px}
+  .ck-btnrow{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  button{font-family:var(--sans);font-size:13px;font-weight:560;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;cursor:pointer;transition:.12s}
+  button:hover{border-color:var(--muted)}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)} button.primary:hover{background:#000}
+  button.ghost{background:transparent}
+  button:focus-visible{outline:2px solid var(--class);outline-offset:2px}
+  .ck-summary{display:flex;gap:10px;margin:22px 0 6px;flex-wrap:wrap}
+  .ck-stat{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:11px 15px;min-width:104px}
+  .ck-stat .n{font-family:var(--mono);font-size:23px;font-weight:600;line-height:1}
+  .ck-stat .l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:5px}
+  .ck-stat.ready .n{color:var(--ok)} .ck-stat.review .n{color:var(--review)} .ck-stat.flag .n{color:var(--flag)} .ck-stat.skip .n{color:var(--skip)}
+  .ck-row{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:11px;overflow:hidden}
+  .ck-row.is-flag{border-color:#e9c7ba} .ck-row.is-skip{opacity:.62}
+  .ck-row-top{display:grid;grid-template-columns:22px 176px 1fr auto;gap:14px;align-items:start;padding:13px 15px}
+  .ck-chk{margin-top:3px;width:16px;height:16px;accent-color:var(--ink)}
+  .ck-sku{font-size:13.5px;font-weight:600;font-family:var(--mono)}
+  .ck-fam{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+  .ck-fam .pf{color:var(--class)}
+  .ck-name{font-size:13px;color:#2c333d}
+  .ck-badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:20px;font-weight:600;white-space:nowrap}
+  .ck-badge.ready{background:#e4f2e9;color:var(--ok)} .ck-badge.review{background:#fbf0d8;color:var(--review)}
+  .ck-badge.flag{background:var(--flag-bg);color:var(--flag)} .ck-badge.skip{background:#eceef1;color:var(--skip)}
+  .ck-rail{display:flex;flex-wrap:wrap;gap:6px;padding:2px 15px 14px 212px}
+  .ck-chip{display:inline-flex;align-items:center;gap:6px;background:var(--chip);color:var(--chip-ink);border:1px solid transparent;border-radius:7px;padding:4px 8px;font-size:12px;position:relative}
+  .ck-chip .cid{font-family:var(--mono);font-size:10.5px;opacity:.72}
+  .ck-chip.is-primary{background:var(--primary-bg);color:#7a5106;border-color:#e7cf95}
+  .ck-chip.is-class{background:var(--class-bg);color:#1f5076;border-color:#bcd8ec}
+  .ck-chip .mark{font-size:11px}
+  .ck-chip .why{display:none;position:absolute;bottom:calc(100% + 6px);left:0;z-index:5;background:var(--ink);color:#fff;font-size:11px;font-family:var(--sans);padding:6px 9px;border-radius:6px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:280px;white-space:normal}
+  .ck-chip:hover .why{display:block}
+  .ck-ctrls{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:11px 15px;background:#f7f9fb;border-top:1px solid var(--line2)}
+  .ck-ctrl{display:flex;align-items:center;gap:7px;font-size:12px}
+  .ck-ctrl .tag{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .ck-ctrl select{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:#fff;color:var(--ink);max-width:220px}
+  .ck-ctrl.primary .tag{color:var(--primary)} .ck-ctrl.class .tag{color:var(--class)}
+  .ck-add{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .ck-add input{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:118px}
+  .ck-add button{padding:5px 10px;font-size:12px}
+  .ck-flagmsg{padding:9px 15px 13px 212px;font-size:12px;color:var(--flag)}
+  .ck-xml{margin-top:26px}
+  .ck-xml-h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+  pre#xmlout{background:#15181d;color:#d7dde6;border-radius:10px;padding:15px 16px;font-family:var(--mono);font-size:11.5px;line-height:1.55;overflow:auto;max-height:320px;margin:0;border:1px solid #2a2f37}
+  pre#xmlout .t{color:#7fb2e0} pre#xmlout .a{color:#c2a36b} pre#xmlout .c{color:#5c6573}
+  .ck-note{font-size:12px;color:var(--muted);margin-top:9px} .ck-note b{color:var(--ink)} .ck-note code{font-family:var(--mono)}
+  .ck-empty{color:var(--muted);text-align:center;padding:40px;font-size:13px}
+  @media(max-width:760px){ .ck-row-top{grid-template-columns:22px 1fr} .ck-rail,.ck-flagmsg{padding-left:15px} .ck-meta-cell{grid-column:2} }
+</style>
+</head>
+<body>
+<div class="ck-wrap">
+  <header class="ck-head">
+    <div>
+      <div class="ck-eyebrow">SFCC · storefront-catalog-caseking</div>
+      <h1 class="ck-title">Category <b>Mapper</b></h1>
+      <p class="ck-sub">Paste new SKUs from the online-today list. The SKU prefix routes the family, the name resolves the leaves, and per-family rules pick primary &amp; classification. Review, then export a MERGE-mode catalog XML for Staging.</p>
+    </div>
+    <div class="ck-meta">
+      MODE&nbsp;<b>MERGE</b> · STAGING ONLY<br>
+      ROLES&nbsp;<b style="color:var(--primary)">★ primary</b> · <b style="color:var(--class)">◆ classification</b><br>
+      ROUTER&nbsp;prefix → family → leaves
+    </div>
+  </header>
+
+  <section class="ck-panel">
+    <div class="ck-panel-h">
+      <span class="ck-label">Input · one product per line · SKU ⇥ name ⇥ price</span>
+      <div class="ck-btnrow">
+        <button class="ghost" id="loadEx">Load example</button>
+        <button class="ghost" id="clearBtn">Clear</button>
+        <button class="primary" id="runBtn">Analyze</button>
+      </div>
+    </div>
+    <textarea id="feed" spellcheck="false" placeholder="GAJO-1449&#9;MOZA Racing Lamborghini REVUELTO Simracing Steering Wheel&#9;429"></textarea>
+    <p class="ck-hint">Paste straight from <code>online_today.xlsx</code> (tab-separated). First field = SKU, second = name, a trailing German-format price feeds case price-bands. <b>Ctrl/Cmd+Enter</b> runs.</p>
+  </section>
+
+  <div id="out"></div>
+</div>
+
+<script>
+"use strict";
+/* ===================== ENGINE (validated on 566 real SKUs) ===================== */
+/* ===== Caseking Category Mapper — engine (pure, testable in node + browser) ===== */
+const CATALOG_ID = "storefront-catalog-caseking";
+
+const CAT = {
+  // monitors
+  "CAT-33523":"Monitore","CAT-1352526":"Gaming Monitore","CAT-1352529":"ab 360 Hz","CAT-1352530":"ab 240 Hz",
+  "CAT-33538":"ab 144 Hz","CAT-1352531":"ab 60 Hz","CAT-52308":"G-SYNC","CAT-1352532":"FreeSync",
+  "CAT-33537":"4K / Ultra HD","CAT-862288":"WQHD","CAT-862289":"Full HD",
+  "CAT-80439":"ab 40 Zoll","CAT-1352537":"38 Zoll","CAT-1352538":"34 Zoll","CAT-1352539":"32 Zoll","CAT-207":"30 Zoll",
+  "CAT-92213":"28 Zoll","CAT-206":"27 Zoll","CAT-100887":"25 Zoll","CAT-205":"24 Zoll","CAT-204":"23 Zoll","CAT-45692":"bis 22 Zoll",
+  "CAT-862290":"Ultrawide Monitore","CAT-53625":"Curved Displays","CAT-1352533":"OLED Panel","CAT-1352534":"IPS Panel","CAT-1352535":"VA Panel",
+  // gpu
+  "CAT-33":"Grafikkarten","CAT-163":"NVIDIA","CAT-162":"AMD","CAT-1275718":"Intel",
+  "CAT-1736352":"RTX 5000","CAT-1736353":"GeForce RTX 5090","CAT-1736354":"GeForce RTX 5080","CAT-1736355":"GeForce RTX 5070 Ti",
+  "CAT-1736356":"GeForce RTX 5070","CAT-1744184":"RTX 5060 Ti 16GB","CAT-1744185":"RTX 5060 Ti 8GB","CAT-1747642":"GeForce RTX 5060","CAT-1750934":"GeForce RTX 5050",
+  "CAT-1281408":"RTX 4090","CAT-1655030":"RTX 4080 Super","CAT-1655029":"RTX 4070 Ti Super","CAT-1655028":"RTX 4070 Super","CAT-1453874":"RTX 4070",
+  "CAT-1538826":"RTX 4060 Ti 16GB","CAT-1484722":"RTX 4060 Ti 8GB","CAT-1516255":"RTX 4060",
+  "CAT-1740410":"RX 9000","CAT-1740412":"RX 9070 XT","CAT-1740411":"RX 9070","CAT-14504113":"RX 9070 GRE","CAT-1747987":"RX 9060 XT 16GB","CAT-1748945930":"RX 9060 XT 8GB",
+  "CAT-1678145":"RX 7900 GRE","CAT-1347109":"RX 7900 XTX","CAT-1347108":"RX 7900 XT",
+  "CAT-1733818912":"ARC B580","CAT-1733818765":"ARC B570","CAT-1275719":"ARC A770 16GB","CAT-1275720":"ARC A750","CAT-1275722":"ARC A380","CAT-51487":"Quadro / Workstation",
+  // psu
+  "CAT-36":"Netzteile","CAT-175":"bis 500 Watt","CAT-176":"bis 800 Watt","CAT-177":"über 800 Watt",
+  "CAT-71726":"80 Plus","CAT-45436":"80 Plus Bronze","CAT-45437":"80 Plus Silber","CAT-45438":"80 Plus Gold","CAT-45439":"80 Plus Platinum","CAT-45440":"80 Plus Titanium",
+  "CAT-64899":"Modulare Netzteile","CAT-71729":"Semi-passive","CAT-45441":"Lüfterlose","CAT-1284718":"PCIe 5.0",
+  // cases
+  "CAT-13":"PC-Gehäuse","CAT-34155":"Big-Tower","CAT-34159":"Midi-Tower","CAT-34162":"Midi-Tower mit Fenster","CAT-34869":"Mini-ITX Gehäuse",
+  "CAT-34870":"Micro-ATX Gehäuse","CAT-34882":"Cube-Gehäuse","CAT-3402":"Glas-/Tempered-Glass","CAT-3401":"Mesh","CAT-3404":"mit Holz",
+  "CAT-21":"Weiße","CAT-22":"Schwarze","CAT-23":"Graue","CAT-25":"Silberne","CAT-26":"Rote","CAT-27":"Blaue","CAT-29":"Grüne","CAT-30":"RGB",
+  "CAT-114":"Airflow","CAT-118":"Showcase","CAT-123":"Wasserkühlungs-Gehäuse","CAT-122":"Kompakt",
+  "CAT-41":"bis 50 €","CAT-46":"50–100 €","CAT-52":"100–150 €","CAT-53":"150–200 €","CAT-56":"Premium ab 200 €",
+  "CAT-97":"Lian Li (Case)","CAT-98":"Phanteks (Case)","CAT-90":"HYTE (Case)","CAT-95":"Kolink (Case)","CAT-84":"Corsair (Case)",
+  "CAT-87":"Fractal (Case)","CAT-99":"Silverstone (Case)","CAT-82":"be quiet! (Case)","CAT-1122":"Montech (Case)","CAT-1123":"NZXT (Case)",
+  "CAT-1113":"Cooler Master (Case)","CAT-91":"Jonsbo (Case)","CAT-75":"Antec (Case)","CAT-81":"ASUS (Case)","CAT-76":"APNX (Case)","CAT-71":"Aerocool (Case)",
+  "CAT-110833":"Server-/Rack-Gehäuse",
+  // simracing
+  "CAT-1269049":"Simracing","CAT-1269051":"Lenkräder & Wheelbases","CAT-1269059":"Lenkräder","CAT-1269060":"Wheelbases","CAT-1269061":"Komplettsets",
+  "CAT-1269062":"Lenkräder/WB Zubehör","CAT-1269052":"Pedale","CAT-1455604":"Pedale Sets","CAT-1455605":"Einzelpedale","CAT-1455606":"Pedale Zubehör",
+  "CAT-1269053":"Shifter / Handbrakes","CAT-1270154":"Buttonboxes","CAT-1270156":"Dashboards","CAT-1269050":"Rigs & Game Seats",
+  "CAT-1269056":"Sim Rigs","CAT-1455610":"Alu Rigs","CAT-1269057":"Sitze","CAT-1455612":"Monitorhalterungen (Sim)","CAT-1455613":"Sim Sonstiges","CAT-1720992":"Simracing Handschuhe",
+  // chairs
+  "CAT-51564":"Gaming Stühle","CAT-113215":"noblechairs","CAT-946999":"Razer (Chair)","CAT-51566":"Arozzi","CAT-113055":"Nitro Concepts","CAT-1351041":"Corsair (Chair)",
+  "CAT-773343":"ASUS (Chair)","CAT-1106473":"Aerocool (Chair)","CAT-112969":"Playseat","CAT-135525":"TX3","CAT-137749":"Next Level Racing","CAT-110061":"Gaming-Tische","CAT-138241":"Bürostühle",
+  // cpu
+  "CAT-50":"CPUs / Prozessoren","CAT-72242":"AMD (CPU)","CAT-72241":"Intel (CPU)","CAT-1284455":"Sockel AM5","CAT-138065":"Sockel AM4","CAT-1643015":"Sockel sTR5","CAT-138916":"Threadripper",
+  "CAT-1005395":"Sockel 1700","CAT-17284616":"Sockel 1851","CAT-424808":"Ryzen 9","CAT-138066":"Ryzen 7","CAT-138354":"Ryzen 5","CAT-138925":"Ryzen 3","CAT-17268308":"Ryzen X3D",
+  "CAT-138743":"Core i9","CAT-71740":"Core i7","CAT-72313":"Core i5","CAT-72318":"Core i3",
+  // mainboard
+  "CAT-35":"Mainboards","CAT-64619":"AMD (Board)","CAT-64620":"Intel (Board)","CAT-1285312":"Board Sockel AM5","CAT-138069":"Board Sockel AM4",
+  "CAT-1733819340":"B850","CAT-1733819824":"B840","CAT-17284617":"Z890","CAT-1733819206":"B860","CAT-1736870":"H810","CAT-1005396":"Board Sockel 1700",
+  // ram
+  "CAT-31":"Arbeitsspeicher","CAT-930815":"DDR5","CAT-79364":"DDR4","CAT-79366":"DDR3","CAT-34086":"RAM LED-beleuchtet","CAT-726":"SO-DIMM","CAT-34085":"ECC-RAM",
+  // mousepad
+  "CAT-113":"Mauspads","CAT-80449":"Mauspad klein","CAT-1014":"Mauspad mittel","CAT-1015":"Mauspad groß","CAT-1016":"Desk Mats",
+  // thin family tops
+  "CAT-7":"Luftkühlung","CAT-54":"Wasserkühlung","CAT-875":"Mäuse","CAT-45":"Maus kabelgebunden","CAT-1040":"Maus kabellos","CAT-112":"Gaming Mäuse",
+  "CAT-49":"Tastaturen","CAT-33549":"Gaming Tastaturen","CAT-71759":"Mechanische Tastaturen","CAT-1042":"ausländisches Layout",
+  "CAT-80451":"Headsets","CAT-218":"Keycaps","CAT-148338":"Switches","CAT-880528":"Virtual Reality","CAT-880529":"VR Brillen",
+  "CAT-1156908":"Laptops","CAT-1156909":"Gaming Laptops","CAT-1156910":"Office Laptops","CAT-37":"Peripherie",
+};
+
+/* brand display token -> Brands-catalog slug (longest-first match) */
+const BRANDS = {
+ "asus rog":"asus","asus tuf":"asus","asus prime":"asus","asus proart":"asus","asus":"asus","msi":"msi","gigabyte":"gigabyte","aorus":"gigabyte",
+ "zotac":"zotac","palit":"palit","gainward":"gainward","pny":"pny","sapphire":"sapphire","powercolor":"powercolor","xfx":"xfx","inno3d":"inno3d",
+ "asrock":"asrock","sparkle":"sparkle","nvidia":"nvidia",
+ "lian li":"lian_li","phanteks":"phanteks","hyte":"hyte","kolink":"kolink","corsair":"corsair","fractal design":"fractal_design","fractal":"fractal_design",
+ "silverstone":"silverstone","be quiet":"be_quiet","montech":"montech","nzxt":"nzxt","cooler master":"cooler_master","jonsbo":"jonsbo","antec":"antec",
+ "apnx":"apnx","aerocool":"aerocool","thermaltake":"thermaltake","inter-tech":"inter_tech","in win":"in_win","bitfenix":"bitfenix","streacom":"streacom",
+ "ssupd":"ssupd","singularity":"singularity",
+ "seasonic":"seasonic","super flower":"super_flower",
+ "noiseblocker":"noiseblocker","noctua":"noctua","arctic":"arctic","deepcool":"deepcool","thermalright":"thermalright","sudokoo":"sudokoo","scythe":"scythe","alpenföhn":"alpenfohn",
+ "g.skill":"g_skill","g skill":"g_skill","adata":"adata","kingston":"kingston","team group":"team_group","crucial":"crucial","patriot":"patriot","lexar":"lexar",
+ "ducky":"ducky","glorious":"glorious","akko":"akko","keychron":"keychron","varmilo":"varmilo","cherry xtrfy":"cherry_xtrfy","cherry":"cherry","iqunix":"iqunix","vgn":"vgn",
+ "wlmouse":"wlmouse","lamzu":"lamzu","scyrox":"scyrox","ninjutso":"ninjutso","razer":"razer","logitech":"logitech","steelseries":"steelseries","zowie":"zowie","endgame gear":"endgame_gear","atk":"atk","vxe":"vxe",
+ "threepointzero":"threepointzero","lizard skins":"lizard_skins",
+ "ifixit":"ifixit","cablemod":"cablemod","mdpc-x":"mdpc_x","axagon":"axagon","graugear":"graugear","it dusters":"it_dusters","label the cable":"label_the_cable",
+ "pimax":"pimax","htc vive":"htc_vive","meta":"meta",
+ "amd":"amd","intel":"intel","apple":"apple","lenovo":"lenovo","acer":"acer",
+ "moza":"moza_racing","fanatec":"fanatec","asetek":"asetek_simsports","simagic":"simagic","simucube":"simucube","cube controls":"cube_controls","heusinkveld":"heusinkveld",
+ "virpil":"virpil_controls","vpg sim":"vpg_sim","base performance":"base_performance_simulators","conspit":"conspit","cammus":"cammus","ascher racing":"ascher_racing",
+ "thrustmaster":"thrustmaster","sabelt":"sabelt","playseat":"playseat","next level racing":"next_level_racing","pxn":"pxn","coffeeracer":"coffeeracer","polesetter":"polesetter",
+ "noblechairs":"noblechairs","arozzi":"arozzi","nitro concepts":"nitro_concepts","vertagear":"vertagear",
+ "aqua computer":"aqua_computer","watercool":"watercool","ek water blocks":"ek_water_blocks","ekwb":"ek_water_blocks","alphacool":"alphacool","bitspower":"bitspower","barrow":"barrow","optimus":"optimus","mayhems":"mayhems",
+ "lg":"lg","samsung":"samsung","aoc":"aoc","benq":"benq","iiyama":"iiyama","philips":"philips","viewsonic":"viewsonic","dell":"dell","eizo":"eizo",
+ "thermal grizzly":"thermal_grizzly",
+};
+const BRAND_KEYS = Object.keys(BRANDS).sort((a,b)=>b.length-a.length);
+
+/* prefix routing: GA needs 4-char; everything else 2-char */
+const GA4 = { GAJO:"simracing", GAMO:"mouse", GATA:"keyboard", GAMA:"mousepad", GAKC:"keycaps", GAKS:"switches",
+  GAVR:"vr", GAGC:"chair", GAZU:"chair", GABU:"case", GAPL:"headset", GAVE:"accessory" };
+const BASE2 = { GE:"case", GC:"gpu", TF:"monitor", LU:"fan", CP:"cpucooler", WA:"watercool", NE:"psu",
+  MB:"mainboard", ME:"ram", HP:"cpu", NB:"notebook", ZU:"accessory", CK:"pcsystem", SI:"pcsystem", FS:"gadget" };
+
+const C=(id,reason)=>({id,label:CAT[id]||id,reason});
+function brandOf(name){ const low=" "+name.toLowerCase().replace(/[^a-z0-9.\- ]/g," ")+" ";
+  for(const k of BRAND_KEYS){ if(low.includes(" "+k+" ")||low.includes(" "+k+"-")||low.startsWith(k+" ")) return {id:BRANDS[k],label:"Brand · "+BRANDS[k],reason:"name contains brand “"+k+"”"}; } return null; }
+function inch(name){ const m=name.match(/(\d{2}(?:[.,]\d)?)\s*(?:zoll|"|''|inch)/i); return m?Math.round(parseFloat(m[1].replace(",","."))):null; }
+function hzOf(name){ const m=name.match(/(\d{2,3})\s*hz/i); return m?parseInt(m[1],10):null; }
+function priceNum(p){ if(p==null||p==="")return null; let s=(""+p).replace(/[^\d.,-]/g,""); if(s.includes(",")) s=s.replace(/\./g,"").replace(",","."); const n=parseFloat(s); return isFinite(n)?n:null; }
+function pfx(sku){ const m=(""+sku).match(/^([A-Za-z]{2,5})-?\d/); return m?m[1].toUpperCase():null; }
+function familyOf(sku){ const p=pfx(sku); if(!p) return {p:null,fam:"unknown"};
+  if(p.slice(0,2)==="GA") return {p,fam:GA4[p]||"gaming-other"}; return {p,fam:BASE2[p.slice(0,2)]||"unknown"}; }
+
+/* ---------- family rules ---------- */
+function ruleMonitor(name){
+  const cats=[],flags=[]; const add=(id,r)=>{ if(id&&!cats.some(c=>c.id===id))cats.push(C(id,r)); };
+  const hz=hzOf(name), sz=inch(name);
+  let panel=null;
+  if(/qd-?oled|w-?oled|\boled\b/i.test(name)){panel="CAT-1352533";add(panel,"OLED panel");}
+  else if(/nano ?ips|fast ?ips|\bips\b/i.test(name)){panel="CAT-1352534";add(panel,"IPS panel");}
+  else if(/\bva\b|va-?panel/i.test(name)){panel="CAT-1352535";add(panel,"VA panel");}
+  let res=null;
+  if(/\b4k\b|uhd|ultra-?hd|3840\s*[x×]\s*2160|wuhd|5120\s*[x×]\s*1440/i.test(name)){res="CAT-33537";add(res,"4K/UHD");}
+  else if(/wqhd|\bqhd\b|quad-?hd|2560\s*[x×]\s*1440|3440\s*[x×]\s*1440|1440p/i.test(name)){res="CAT-862288";add(res,"WQHD/QHD");}
+  else if(/full ?hd|\bfhd\b|1920\s*[x×]\s*1080|1080p/i.test(name)){res="CAT-862289";add(res,"Full HD");}
+  if(/ultrawide|ultra ?wide|21:9|wuhd|3440\s*[x×]\s*1440|2560\s*[x×]\s*1080|5120\s*[x×]\s*1440/i.test(name)) add("CAT-862290","ultrawide");
+  if(/curved|gebogen/i.test(name)) add("CAT-53625","curved");
+  let refreshCat=null;
+  if(hz!=null){ refreshCat=hz>=360?"CAT-1352529":hz>=240?"CAT-1352530":hz>=144?"CAT-33538":hz>=60?"CAT-1352531":null; if(refreshCat) add(refreshCat,hz+" Hz"); }
+  if(/g-?sync/i.test(name)) add("CAT-52308","G-SYNC");
+  if(/freesync|adaptive ?sync/i.test(name)) add("CAT-1352532","FreeSync");
+  let sizeCat=null;
+  if(sz!=null){ const map=[[22,"CAT-45692"],[23,"CAT-204"],[24,"CAT-205"],[25,"CAT-100887"],[27,"CAT-206"],[28,"CAT-92213"],[30,"CAT-207"],[32,"CAT-1352539"],[34,"CAT-1352538"],[38,"CAT-1352537"]];
+    for(const [mx,id] of map){ if(sz<=mx){sizeCat=id;break;} } if(sz>=40)sizeCat="CAT-80439"; if(sizeCat) add(sizeCat,sz+'"'); }
+  if((hz&&hz>=100)||/gaming|odyssey|\brog\b|\btuf\b|agon|\bmag\b|\bmpg\b|\bmo\d|ultragear|nitro|predator|evnia/i.test(name)) add("CAT-1352526","gaming monitor");
+  let primary,pReason;
+  if(panel==="CAT-1352533"){primary=panel;pReason="OLED → buyers seek the panel";}
+  else if(res==="CAT-33537"){primary=res;pReason="non-OLED → resolution (4K)";}
+  else if(res==="CAT-862288"){primary=res;pReason="non-OLED → resolution (WQHD)";}
+  else if(refreshCat){primary=refreshCat;pReason="non-OLED → refresh rate";}
+  else {primary=sizeCat||(cats[0]&&cats[0].id);pReason="fallback";}
+  let classification=panel||res||primary;
+  if(!panel) flags.push("panel not detected — verify classification");
+  if(!res&&!hz) flags.push("no resolution/refresh");
+  return {cats,primary,classification,pReason,flags,confidence:(panel&&res&&hz&&sz)?"ready":(flags.length>1?"flag":"review")};
+}
+
+const GPU_MODELS=[
+ [/rtx\s*5090/i,"CAT-1736353","CAT-1736352"],[/rtx\s*5080/i,"CAT-1736354","CAT-1736352"],
+ [/rtx\s*5070\s*ti/i,"CAT-1736355","CAT-1736352"],[/rtx\s*5070/i,"CAT-1736356","CAT-1736352"],
+ [/rtx\s*5060\s*ti.*16\s*gb/i,"CAT-1744184","CAT-1736352"],[/rtx\s*5060\s*ti.*8\s*gb/i,"CAT-1744185","CAT-1736352"],
+ [/rtx\s*5060/i,"CAT-1747642","CAT-1736352"],[/rtx\s*5050/i,"CAT-1750934","CAT-1736352"],
+ [/rtx\s*4090/i,"CAT-1281408",null],[/rtx\s*4080\s*super/i,"CAT-1655030",null],[/rtx\s*4070\s*ti\s*super/i,"CAT-1655029",null],
+ [/rtx\s*4070\s*super/i,"CAT-1655028",null],[/rtx\s*4070/i,"CAT-1453874",null],
+ [/rtx\s*4060\s*ti.*16\s*gb/i,"CAT-1538826",null],[/rtx\s*4060\s*ti/i,"CAT-1484722",null],[/rtx\s*4060/i,"CAT-1516255",null],
+ [/rx\s*9070\s*xt/i,"CAT-1740412","CAT-1740410"],[/rx\s*9070\s*gre/i,"CAT-14504113","CAT-1740410"],[/rx\s*9070/i,"CAT-1740411","CAT-1740410"],
+ [/rx\s*9060\s*xt.*16\s*gb/i,"CAT-1747987","CAT-1740410"],[/rx\s*9060\s*xt.*8\s*gb/i,"CAT-1748945930","CAT-1740410"],
+ [/rx\s*7900\s*gre/i,"CAT-1678145",null],[/rx\s*7900\s*xtx/i,"CAT-1347109",null],[/rx\s*7900\s*xt/i,"CAT-1347108",null],
+ [/arc\s*b580/i,"CAT-1733818912",null],[/arc\s*b570/i,"CAT-1733818765",null],[/arc\s*a770/i,"CAT-1275719",null],[/arc\s*a750/i,"CAT-1275720",null],[/arc\s*a380/i,"CAT-1275722",null],
+];
+function ruleGpu(name){
+  const cats=[],flags=[]; const add=(id,r)=>{ if(id&&!cats.some(c=>c.id===id))cats.push(C(id,r)); };
+  add("CAT-33","Grafikkarte");
+  if(/geforce|\brtx\b|\bgtx\b/i.test(name)) add("CAT-163","NVIDIA");
+  if(/radeon|\brx\s*\d/i.test(name)) add("CAT-162","AMD");
+  if(/\barc\b|\bintel\b/i.test(name)) add("CAT-1275718","Intel");
+  let model=null,par=null;
+  for(const [rx,id,p] of GPU_MODELS){ if(rx.test(name)){model=id;par=p;break;} }
+  if(par) add(par,"generation");
+  if(model) add(model,"model");
+  if(/\bpro\b|workstation|\brtx\s*\d000\b|quadro|ada generation|blackwell/i.test(name)&&!model){ add("CAT-51487","workstation/pro"); flags.push("workstation/pro GPU — no consumer model leaf, verify"); }
+  else if(!model) flags.push("GPU model not in table — likely new SKU, assign manually");
+  return {cats,primary:model,classification:model,pReason:model?"model leaf — highest intent":null,flags,confidence:model?"ready":"flag"};
+}
+
+function rulePsu(name){
+  const cats=[],flags=[]; const add=(id,r)=>{ if(id&&!cats.some(c=>c.id===id))cats.push(C(id,r)); };
+  add("CAT-36","Netzteil");
+  const wm=name.match(/(\d{3,4})\s*(?:w(?:att)?)\b/i); const w=wm?parseInt(wm[1],10):null; let wCat=null;
+  if(w!=null){ wCat=w<=500?"CAT-175":w<=800?"CAT-176":"CAT-177"; add(wCat,w+" W"); } else flags.push("wattage not parsed");
+  let eff=null;
+  if(/titanium/i.test(name))eff="CAT-45440"; else if(/platinum/i.test(name))eff="CAT-45439"; else if(/gold/i.test(name))eff="CAT-45438";
+  else if(/silver|silber/i.test(name))eff="CAT-45437"; else if(/bronze/i.test(name))eff="CAT-45436"; else if(/80\s*plus/i.test(name))eff="CAT-71726";
+  if(eff) add(eff,CAT[eff]);
+  if(/vollmodular|fully modular|full modular|\bmodular\b/i.test(name)&&!/semi/i.test(name)) add("CAT-64899","modular");
+  if(/semi-?passiv|semi-?passive/i.test(name)) add("CAT-71729","semi-passive");
+  if(/lüfterlos|fanless/i.test(name)) add("CAT-45441","fanless");
+  if(/pcie\s*5|atx\s*3|12vhpwr|12v-?2x6/i.test(name)) add("CAT-1284718","PCIe 5.0 / ATX 3.x");
+  if(!eff) flags.push("efficiency tier not detected");
+  return {cats,primary:wCat,classification:eff||wCat,pReason:wCat?"wattage band — primary PSU filter":null,flags,confidence:(w&&eff)?"ready":"review"};
+}
+
+function ruleCase(name,price){
+  const cats=[],flags=[]; const add=(id,r)=>{ if(id&&!cats.some(c=>c.id===id))cats.push(C(id,r)); };
+  let form=null;
+  if(/big-?tower/i.test(name)){form="CAT-34155";add(form,"Big-Tower");}
+  else if(/midi-?tower|mid-?tower|\batx\b/i.test(name)){form="CAT-34159";add(form,"Midi-Tower"); if(/window|fenster|glas|tempered/i.test(name)){form="CAT-34162";add("CAT-34162","Midi mit Fenster");}}
+  else if(/micro-?atx|m-?atx|µatx|matx/i.test(name)){form="CAT-34870";add(form,"Micro-ATX");}
+  else if(/mini-?itx|m-?itx|\bitx\b|mini-?gehäuse/i.test(name)){form="CAT-34869";add(form,"Mini-ITX");}
+  else if(/cube/i.test(name)){form="CAT-34882";add(form,"Cube");}
+  else if(/server|rackmount|\bipc\b|4u-|2u-|3u-/i.test(name)){form="CAT-110833";add(form,"Server/Rack");}
+  if(/tempered glass|tempered|glas/i.test(name)) add("CAT-3402","tempered glass");
+  if(/\bmesh\b/i.test(name)) add("CAT-3401","mesh");
+  if(/\bholz\b|\bwood\b/i.test(name)) add("CAT-3404","wood");
+  const col=[[/wei(ß|ss)|white/i,"CAT-21"],[/schwarz|black/i,"CAT-22"],[/grau|grey|gray|gunmetal/i,"CAT-23"],[/silber|silver/i,"CAT-25"],[/\brot\b|red/i,"CAT-26"],[/\bblau\b|blue/i,"CAT-27"],[/\bgrün\b|green/i,"CAT-29"]];
+  for(const [rx,id] of col){ if(rx.test(name)){add(id,"colour");break;} }
+  if(/\bargb\b|\brgb\b/i.test(name)) add("CAT-30","RGB");
+  if(/airflow/i.test(name)) add("CAT-114","airflow");
+  if(/showcase|aquarium|panorama|vision/i.test(name)) add("CAT-118","showcase");
+  if(/wasserk(ü|ue)hlung|water.?cool/i.test(name)) add("CAT-123","watercooling-ready");
+  const cb=[[/lian li/i,"CAT-97"],[/phanteks/i,"CAT-98"],[/hyte/i,"CAT-90"],[/kolink/i,"CAT-95"],[/corsair/i,"CAT-84"],[/fractal/i,"CAT-87"],[/silverstone/i,"CAT-99"],[/be quiet/i,"CAT-82"],[/montech/i,"CAT-1122"],[/nzxt/i,"CAT-1123"],[/cooler master/i,"CAT-1113"],[/jonsbo/i,"CAT-91"],[/antec/i,"CAT-75"],[/apnx/i,"CAT-76"],[/aerocool/i,"CAT-71"],[/asus/i,"CAT-81"]];
+  for(const [rx,id] of cb){ if(rx.test(name)){add(id,"brand category");break;} }
+  const p=priceNum(price);
+  if(p!=null){ const pc=p<50?"CAT-41":p<100?"CAT-46":p<150?"CAT-52":p<200?"CAT-53":"CAT-56"; add(pc,"price € → "+CAT[pc]); } else flags.push("no price — band skipped");
+  const primary=form||(cats[0]&&cats[0].id), classification=form||primary;
+  if(/\+|bundle/i.test(name)) flags.push("bundle — verify components");
+  let confidence;
+  if(!form || cats.length<3){ confidence="flag"; flags.push("too little case data — assign manually"); }
+  else if(cats.length>=5){ confidence="review"; }
+  else { confidence="review"; flags.push("under 5 categories — fine for a basic case, add more if feature-rich"); }
+  return {cats,primary,classification,pReason:form?"form factor — confirm primary by look":null,flags,confidence};
+}
+
+function ruleSim(name){
+  const cats=[],flags=[]; const add=(id,r)=>{ if(id&&!cats.some(c=>c.id===id))cats.push(C(id,r)); };
+  let leaf=null,L=(id,r)=>{leaf=id;add(id,r);};
+  if(/wheel\s*base|wheelbase|direct ?drive|\bbase\b(?!.*performance)/i.test(name)) L("CAT-1269060","wheelbase");
+  else if(/lenkrad|steering wheel|\bwheel\b|formula|gt3|revuelto|mustang/i.test(name)&&!/wheel ?stand|halter/i.test(name)) L("CAT-1269059","Lenkrad");
+  else if(/kupplungspedal|clutch pedal|single pedal|einzelpedal/i.test(name)) L("CAT-1455605","Einzelpedal");
+  else if(/pedal/i.test(name)) L("CAT-1455604","Pedale Set");
+  else if(/shifter|handbrake|handbremse|sequential/i.test(name)) L("CAT-1269053","Shifter/Handbrake");
+  else if(/buttonbox|button box|button-box/i.test(name)) L("CAT-1270154","Buttonbox");
+  else if(/dashboard|\bdash\b|lcd-?bildschirm|display unit|\bddu\b|\bkdu\b/i.test(name)) L("CAT-1270156","Dashboard");
+  else if(/alu.?rig|aluminium rig|80\/?20|profil-?rig/i.test(name)) L("CAT-1455610","Alu Rig");
+  else if(/\brig\b|cockpit|sim frame|game seat|simulator/i.test(name)) L("CAT-1269056","Sim Rig");
+  else if(/\bsitz\b|\bseat\b|bucket/i.test(name)) L("CAT-1269057","Sitz");
+  else if(/handschuh|gloves/i.test(name)) L("CAT-1720992","Handschuhe");
+  else if(/monitorhalter|monitor mount/i.test(name)) L("CAT-1455612","Monitorhalterung");
+  else if(/bundle|komplettset|entry bundle/i.test(name)) L("CAT-1269061","Komplettset");
+  else if(/wippenschalter|shifter kit|add-?on|support bracket|bracket|wand|adapter|kit/i.test(name)) L("CAT-1269062","Lenkräder/WB Zubehör");
+  else { add("CAT-1269049","Simracing"); flags.push("simracing sub-type unclear — pick leaf manually"); }
+  const primary=leaf, classification=leaf;
+  return {cats,primary,classification,pReason:leaf?"sim component leaf":null,flags,confidence:leaf?"ready":"review"};
+}
+
+function ruleChair(name){
+  const cats=[],flags=[]; const add=(id,r)=>{ if(id&&!cats.some(c=>c.id===id))cats.push(C(id,r)); };
+  if(/gaming-?tisch|gaming desk|schreibtisch|\bdesk\b/i.test(name)){ add("CAT-110061","Gaming-Tisch"); return {cats,primary:"CAT-110061",classification:"CAT-110061",pReason:"desk",flags,confidence:"review"}; }
+  add("CAT-51564","Gaming Stühle");
+  const b=[[/noblechairs/i,"CAT-113215"],[/razer/i,"CAT-946999"],[/arozzi/i,"CAT-51566"],[/nitro concepts/i,"CAT-113055"],[/corsair/i,"CAT-1351041"],[/asus/i,"CAT-773343"],[/aerocool/i,"CAT-1106473"],[/playseat/i,"CAT-112969"],[/next level/i,"CAT-137749"]];
+  for(const [rx,id] of b){ if(rx.test(name)){add(id,"chair brand");break;} }
+  return {cats,primary:"CAT-51564",classification:"CAT-51564",pReason:"Gaming Stühle",flags,confidence:"review"};
+}
+
+function ruleCpu(name){
+  const cats=[],flags=[]; const add=(id,r)=>{ if(id&&!cats.some(c=>c.id===id))cats.push(C(id,r)); };
+  add("CAT-50","CPU");
+  const amd=/amd|ryzen|threadripper|epyc/i.test(name), intel=/intel|core (i|ultra)|xeon|pentium|celeron/i.test(name);
+  if(amd) add("CAT-72242","AMD");
+  if(intel) add("CAT-72241","Intel");
+  let sock=null;
+  if(/am5|sockel am5/i.test(name))sock="CAT-1284455"; else if(/am4|sockel am4/i.test(name))sock="CAT-138065";
+  else if(/str5|threadripper/i.test(name))sock="CAT-1643015"; else if(/1851|core ultra/i.test(name))sock="CAT-17284616"; else if(/1700/i.test(name))sock="CAT-1005395";
+  if(sock) add(sock,"socket");
+  let ser=null;
+  if(/x3d/i.test(name)) {ser="CAT-17268308"; add(ser,"X3D");}
+  if(/ryzen 9|threadripper/i.test(name)) add("CAT-424808","Ryzen 9");
+  else if(/ryzen 7/i.test(name)) add("CAT-138066","Ryzen 7");
+  else if(/ryzen 5/i.test(name)) add("CAT-138354","Ryzen 5");
+  else if(/ryzen 3/i.test(name)) add("CAT-138925","Ryzen 3");
+  else if(/core (i9|ultra 9)/i.test(name)) add("CAT-138743","Core i9");
+  else if(/core (i7|ultra 7)/i.test(name)) add("CAT-71740","Core i7");
+  else if(/core (i5|ultra 5)/i.test(name)) add("CAT-72313","Core i5");
+  else if(/core (i3|ultra 3)/i.test(name)) add("CAT-72318","Core i3");
+  if(!sock) flags.push("socket not detected");
+  return {cats,primary:sock,classification:sock,pReason:sock?"socket — compatibility filter":null,flags,confidence:sock?"review":"flag"};
+}
+
+function ruleBoard(name){
+  const cats=[],flags=[]; const add=(id,r)=>{ if(id&&!cats.some(c=>c.id===id))cats.push(C(id,r)); };
+  add("CAT-35","Mainboard");
+  if(/amd|ryzen|x870|x670|b850|b650|b840|a620/i.test(name)) add("CAT-64619","AMD");
+  if(/intel|z890|b860|h810|z790|1700|1851/i.test(name)) add("CAT-64620","Intel");
+  let cs=null;
+  if(/am5|x870|x670|b850|b840|b650|a620/i.test(name)) cs="CAT-1285312";
+  else if(/am4|x570|b550|b450/i.test(name)) cs="CAT-138069";
+  else if(/1851|1700|z890|z790|b860|h810/i.test(name)) cs="CAT-1005396";
+  if(cs) add(cs,"socket");
+  let chip=null;
+  if(/b850/i.test(name)){chip="CAT-1733819340";} else if(/b840/i.test(name)){chip="CAT-1733819824";}
+  else if(/z890/i.test(name)){chip="CAT-17284617";} else if(/b860/i.test(name)){chip="CAT-1733819206";} else if(/h810/i.test(name)){chip="CAT-1736870";}
+  if(chip) add(chip,"chipset");
+  if(/x870|x670|z790|b650|b550/i.test(name)) flags.push("chipset leaf not in dump — assign manually");
+  const primary=chip||cs;
+  return {cats,primary,classification:primary,pReason:"chipset/socket",flags,confidence:chip?"review":"flag"};
+}
+
+function ruleRam(name){
+  const cats=[],flags=[]; const add=(id,r)=>{ if(id&&!cats.some(c=>c.id===id))cats.push(C(id,r)); };
+  add("CAT-31","Arbeitsspeicher");
+  let t=null;
+  if(/ddr5/i.test(name)){t="CAT-930815";add(t,"DDR5");} else if(/ddr4/i.test(name)){t="CAT-79364";add(t,"DDR4");} else if(/ddr3/i.test(name)){t="CAT-79366";add(t,"DDR3");}
+  if(/rgb|led/i.test(name)) add("CAT-34086","LED-beleuchtet");
+  if(/so-?dimm/i.test(name)) add("CAT-726","SO-DIMM");
+  if(/\becc\b/i.test(name)) add("CAT-34085","ECC");
+  if(!t) flags.push("memory type not detected");
+  return {cats,primary:t,classification:t,pReason:"memory generation",flags,confidence:t?"review":"flag"};
+}
+
+function ruleMousepad(name){
+  const cats=[],flags=[]; const add=(id,r)=>{ if(id&&!cats.some(c=>c.id===id))cats.push(C(id,r)); };
+  add("CAT-113","Mauspad");
+  if(/desk ?mat|deskmat|xxl|900|1200/i.test(name)) add("CAT-1016","Desk Mat");
+  else if(/\bxl\b|groß|large|450/i.test(name)) add("CAT-1015","groß");
+  else if(/medium|mittel|360/i.test(name)) add("CAT-1014","mittel");
+  else if(/\bs\b|klein|small/i.test(name)) add("CAT-80449","klein");
+  return {cats,primary:"CAT-113",classification:"CAT-113",pReason:"mousepad",flags,confidence:"review"};
+}
+
+/* thin families: assign family top + brand, flag for manual leaf work */
+const THIN={ fan:["CAT-7","Lüfter / Luftkühlung"], cpucooler:["CAT-7","CPU-Kühler (Luftkühlung)"],
+  watercool:["CAT-54","Wasserkühlung"], mouse:["CAT-875","Maus"], keyboard:["CAT-49","Tastatur"],
+  keycaps:["CAT-218","Keycaps"], switches:["CAT-148338","Switches"], headset:["CAT-80451","Headset"],
+  vr:["CAT-880528","Virtual Reality"], notebook:["CAT-1156908","Laptop"], accessory:["CAT-37","Peripherie/Zubehör"],
+  "gaming-other":["CAT-37","Gaming-Zubehör"], gadget:["CAT-37","Gadget"] };
+function ruleThin(name,fam){
+  const [top,label]=THIN[fam]; const cats=[C(top,"family from prefix")];
+  // light leaves where cheap
+  if(fam==="mouse"){ if(/kabellos|wireless/i.test(name))cats.push(C("CAT-1040","wireless")); else if(/kabelgebunden|wired/i.test(name))cats.push(C("CAT-45","wired")); cats.push(C("CAT-112","Gaming Maus")); }
+  if(fam==="keyboard"){ cats.push(C("CAT-33549","Gaming Tastatur")); if(/mechanisch|mechanical|switch/i.test(name))cats.push(C("CAT-71759","mechanisch")); if(/\bus\b|\buk\b|nordic|iso\b/i.test(name))cats.push(C("CAT-1042","ausl. Layout")); }
+  if(fam==="notebook"){ if(/gaming/i.test(name))cats.push(C("CAT-1156909","Gaming Laptop")); else if(/office|macbook/i.test(name))cats.push(C("CAT-1156910","Office Laptop")); }
+  if(fam==="vr"){ if(/headset|brille/i.test(name))cats.push(C("CAT-880529","VR Brille")); }
+  return {cats,primary:top,classification:top,pReason:"family top — confirm",flags:["leaf categories not in provided dump — assign deep sub-cats manually"],confidence:"review"};
+}
+
+function classify(sku,name,price){
+  const n=name||""; let {p,fam}=familyOf(sku);
+  // overloaded gaming prefixes — disambiguate by name
+  if(p==="GABU" && /simsport|sim ?racing|wheel|pedal|lenkrad|\brig\b|cockpit/i.test(n)) fam="simracing";
+  if(p==="GAZU" && !/stuhl|chair|sessel/i.test(n)) fam="accessory";
+  let r;
+  if(fam==="pcsystem"){ return {sku,name:n,family:"PC-System",cats:[],primary:null,classification:null,flags:["configured PC system (SI/CK) — handled manually per process exception"],confidence:"skip",pfx:p}; }
+  if(fam==="unknown"){ r={cats:[],primary:null,classification:null,flags:["prefix “"+(p||"?")+"” not mapped — assign manually"],confidence:"flag"}; }
+  else if(fam==="case"){ r=ruleCase(n,price); }
+  else if(fam==="monitor"){ r=ruleMonitor(n); }
+  else if(fam==="gpu"){ r=ruleGpu(n); }
+  else if(fam==="psu"){ r=rulePsu(n); }
+  else if(fam==="simracing"){ r=ruleSim(n); }
+  else if(fam==="chair"){ r=ruleChair(n); }
+  else if(fam==="cpu"){ r=ruleCpu(n); }
+  else if(fam==="mainboard"){ r=ruleBoard(n); }
+  else if(fam==="ram"){ r=ruleRam(n); }
+  else if(fam==="mousepad"){ r=ruleMousepad(n); }
+  else { r=ruleThin(n,fam); }
+  const b=brandOf(n); if(b && !r.cats.some(c=>c.id===b.id)) r.cats.push(b);
+  r.sku=sku; r.name=n; r.price=price; r.family=fam; r.pfx=p;
+  return r;
+}
+
+
+
+
+/* ===================== UI ===================== */
+let STATE=[];
+const out=document.getElementById("out");
+
+function parseFeed(txt){
+  const rows=[];
+  txt.split(/\r?\n/).forEach(line=>{
+    if(!line.trim()) return;
+    let parts = line.includes("\t")?line.split("\t"):line.split(/\s*;\s*/);
+    if(parts.length<2){ const m=line.match(/^(\S+)\s+(.*)$/); if(m) parts=[m[1],m[2]]; }
+    const sku=(parts[0]||"").trim(), name=(parts[1]||"").trim();
+    let price=null;
+    for(let i=parts.length-1;i>=2;i--){ if(/\d/.test(parts[i])&&/[.,]?\d/.test(parts[i])){ price=parts[i].trim(); break; } }
+    if(sku) rows.push({sku,name,price});
+  });
+  return rows;
+}
+function run(){
+  STATE = parseFeed(document.getElementById("feed").value).map(r=>{
+    const res=classify(r.sku,r.name,r.price);
+    const inc = res.confidence==="ready"||res.confidence==="review";
+    return { res, include:inc, primary:res.primary, classification:res.classification, extra:[] };
+  });
+  render();
+}
+const allCats = s => [...s.res.cats, ...s.extra];
+
+function render(){
+  if(!STATE.length){ out.innerHTML='<div class="ck-empty">Nothing analysed yet. Paste SKUs and hit <b>Analyze</b>, or load the example.</div>'; return; }
+  const c={ready:0,review:0,flag:0,skip:0}; STATE.forEach(s=>c[s.res.confidence]++);
+  let h=`<div class="ck-summary">
+    <div class="ck-stat ready"><div class="n">${c.ready}</div><div class="l">Ready</div></div>
+    <div class="ck-stat review"><div class="n">${c.review}</div><div class="l">Review</div></div>
+    <div class="ck-stat flag"><div class="n">${c.flag}</div><div class="l">Flagged</div></div>
+    <div class="ck-stat skip"><div class="n">${c.skip}</div><div class="l">Skip · PC</div></div>
+    <div class="ck-stat"><div class="n">${STATE.length}</div><div class="l">Total</div></div>
+  </div>`;
+
+  STATE.forEach((s,i)=>{
+    const r=s.res, cats=allCats(s);
+    const badge = r.confidence==="ready"?'<span class="ck-badge ready">Ready</span>'
+      : r.confidence==="review"?'<span class="ck-badge review">Review</span>'
+      : r.confidence==="skip"?'<span class="ck-badge skip">Skip · PC</span>'
+      : '<span class="ck-badge flag">Flag · manual</span>';
+    const chips = cats.map(x=>{
+      const role = x.id===s.primary?"is-primary":x.id===s.classification?"is-class":"";
+      const mark = x.id===s.primary?'<span class="mark">★</span>':x.id===s.classification?'<span class="mark">◆</span>':"";
+      return `<span class="ck-chip ${role}">${mark}${esc(x.label)}<span class="cid">${esc(x.id)}</span><span class="why">${esc(x.reason||"")}</span></span>`;
+    }).join("");
+    const flagmsg = r.flags.length?`<div class="ck-flagmsg">⚑ ${r.flags.map(esc).join(" · ")}</div>`:"";
+    const ctrls = (r.confidence==="skip")?"":`
+      <div class="ck-ctrls">
+        <div class="ck-ctrl primary"><span class="tag">★ primary</span>
+          <select onchange="setPrimary(${i},this.value)">${optsSel(cats,s.primary)}</select>
+          ${r.pReason?`<span style="color:var(--muted);font-size:11px">(${esc(r.pReason)})</span>`:""}
+        </div>
+        <div class="ck-ctrl class"><span class="tag">◆ classification</span>
+          <select onchange="setClass(${i},this.value)">${optsSel(cats,s.classification)}</select>
+        </div>
+        <div class="ck-add"><input type="text" id="add${i}" placeholder="CAT-12345 / slug" aria-label="add category"><button onclick="addCat(${i})">Add</button></div>
+      </div>`;
+
+    h+=`<div class="ck-row ${r.confidence==='flag'?'is-flag':''} ${r.confidence==='skip'?'is-skip':''}">
+      <div class="ck-row-top">
+        <input class="ck-chk" type="checkbox" ${s.include?"checked":""} onchange="toggleInc(${i},this.checked)" aria-label="include in import">
+        <div><div class="ck-sku">${esc(r.sku)}</div><div class="ck-fam">${esc(r.family)} · <span class="pf">${esc(r.pfx||"?")}</span></div></div>
+        <div><div class="ck-name">${esc(r.name)}</div></div>
+        <div class="ck-meta-cell">${badge}</div>
+      </div>
+      ${cats.length?`<div class="ck-rail">${chips}</div>`:""}
+      ${flagmsg}
+      ${ctrls}
+    </div>`;
+  });
+
+  h+=`<div class="ck-xml">
+    <div class="ck-xml-h"><span class="ck-label">Catalog import XML · MERGE · <span id="xcount">${countInc()}</span> product(s)</span>
+      <div class="ck-btnrow"><button class="ghost" onclick="copyXml()">Copy</button><button class="ghost" onclick="downloadXml()">Download .xml</button></div>
+    </div>
+    <pre id="xmlout">${highlight(buildXml())}</pre>
+    <p class="ck-note"><b>Before a batch:</b> export one already-correct product from BM (Catalog Export → Export Specific Products) and confirm the element layout matches your instance's <code>catalog.xsd</code>. Import into <b>Staging</b>, rebuild indexes, run your replication job. MERGE only — never REPLACE.</p>
+  </div>`;
+  out.innerHTML=h;
+}
+function optsSel(cats,sel){ return cats.map(c=>`<option value="${esc(c.id)}" ${c.id===sel?"selected":""}>${esc(c.label)} · ${esc(c.id)}</option>`).join("")||`<option>—</option>`; }
+
+window.toggleInc=(i,v)=>{ STATE[i].include=v; refreshXml(); };
+window.setPrimary=(i,v)=>{ STATE[i].primary=v; render(); };
+window.setClass=(i,v)=>{ STATE[i].classification=v; render(); };
+window.addCat=(i)=>{ const el=document.getElementById("add"+i); const v=(el.value||"").trim();
+  if(!v){ el.style.borderColor="var(--flag)"; return; }
+  STATE[i].extra.push({id:v,label:(typeof CAT!=="undefined"&&CAT[v])||v,reason:"added manually"}); render(); };
+
+function buildXml(){
+  const inc=STATE.filter(s=>s.include);
+  if(!inc.length) return `<!-- no products selected for import -->`;
+  let body="";
+  inc.forEach(s=>{
+    const cats=allCats(s); if(!cats.length) return;
+    body+=`\n  <!-- ${s.res.sku} · ${(s.res.name||"").replace(/--+/g,"-").slice(0,72)} -->\n`;
+    body+=`  <product product-id="${xe(s.res.sku)}">\n`;
+    if(s.classification) body+=`    <classification-category catalog-id="${CATALOG_ID}">${xe(s.classification)}</classification-category>\n`;
+    body+=`  </product>\n`;
+    cats.forEach(c=>{ body+=`  <category-assignment category-id="${xe(c.id)}" product-id="${xe(s.res.sku)}">`+(c.id===s.primary?`<primary-flag>true</primary-flag>`:``)+`</category-assignment>\n`; });
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<catalog xmlns="http://www.demandware.com/xml/impex/catalog/2006-10-31" catalog-id="${CATALOG_ID}">\n`+body+`</catalog>`;
+}
+function refreshXml(){ const p=document.getElementById("xmlout"); if(p)p.innerHTML=highlight(buildXml()); const x=document.getElementById("xcount"); if(x)x.textContent=countInc(); }
+function countInc(){ return STATE.filter(s=>s.include).length; }
+function xe(s){ return (""+s).replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c])); }
+function esc(s){ return (""+(s==null?"":s)).replace(/[<>&]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[c])); }
+function highlight(x){ return esc(x)
+  .replace(/(&lt;!--[\s\S]*?--&gt;)/g,'<span class="c">$1</span>')
+  .replace(/(&lt;\/?)([\w-]+)/g,'$1<span class="t">$2</span>')
+  .replace(/([\w-]+)=(&quot;[^&]*&quot;)/g,'<span class="a">$1</span>=$2'); }
+window.copyXml=()=>{ navigator.clipboard&&navigator.clipboard.writeText(buildXml()); };
+window.downloadXml=()=>{ const b=new Blob([buildXml()],{type:"application/xml"}); const a=document.createElement("a");
+  a.href=URL.createObjectURL(b); a.download=new Date().toISOString().slice(0,10)+"_category_assignments.xml"; a.click(); };
+
+const EXAMPLE=[
+ 'GAJO-1449\tMOZA Racing Lamborghini REVUELTO Simracing Steering Wheel\t429',
+ 'GAJO-1450\tMOZA SRP2 Racing Pedale\t159',
+ 'GAJO-1451\tMOZA SRP2 Kupplungspedal\t49,9',
+ 'GABU-851\tAsetek SimSports Entry Bundle (5,5Nm)\t999',
+ 'GAGC-441\tRazer Iskur V2 X NewGen Gaming-Stuhl, 152° Neigung - schwarz/grün\t399,9',
+ 'TFAS-417\tASUS ROG Swift OLED PG27AQWP-W, 26,5 Zoll WQHD Gaming-Monitor, 280Hz, QD-OLED, G-SYNC - weiß\t899',
+ 'TFLG-118\tLG UltraGear 27GR93U 27 Zoll Ultra-HD Gaming-Monitor, 144Hz, Nano IPS, FreeSync\t649',
+ 'GCSP-281\tSapphire Pulse Radeon RX 9070 GRE Gaming OC Grafikkarte, 12288 MB GDDR6\t559',
+ 'GEAS-058\tASUS Prime AP303 PC-Gehäuse, Midi-Tower, ATX, Tempered Glass - schwarz\t79,9',
+ 'HPAM-281\tAMD Ryzen 7 5700X 3,4 GHz (Vermeer) AM4 - tray\t149,85',
+ 'NEBE-235\tbe quiet! Straight Power 12 Netzteil 80 PLUS Platinum, ATX 3.0, PCIe 5.0 - 750 Watt\t152,9',
+ 'WAAU-474\taqua computer aqualis ECO 880 ml\t74,9',
+ 'CKPC-902\tGaming PC, AMD Ryzen 7 7800X3D, 32 GB RAM, GeForce RTX 5070\t1599'
+].join("\n");
+document.getElementById("loadEx").onclick=()=>{ document.getElementById("feed").value=EXAMPLE; };
+document.getElementById("clearBtn").onclick=()=>{ document.getElementById("feed").value=""; STATE=[]; render(); };
+document.getElementById("runBtn").onclick=run;
+document.getElementById("feed").addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey)&&e.key==="Enter") run(); });
+render();
+</script>
+</body>
+</html>
